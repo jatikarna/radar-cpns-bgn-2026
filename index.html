@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar CPNS BGN 2026: Sebaran Formasi dan Peringkat Komunitas</title>
+  <meta name="description" content="Pemetaan sukarela pelamar komunitas, jelajah 509 formasi resmi, dan simulasi peringkat SKD serta SKB CPNS Badan Gizi Nasional 2026." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Masthead -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="26" height="26" stroke="currentColor" stroke-width="1.5" />
+            <line x1="1" y1="8" x2="27" y2="8" stroke="currentColor" stroke-width="1.5" />
+            <line x1="10" y1="8" x2="10" y2="27" stroke="currentColor" stroke-width="1" />
+            <rect x="14" y="13" width="8" height="3" fill="currentColor" />
+            <line x1="14" y1="20" x2="22" y2="20" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div>
+            <h1 class="brand-title">Radar CPNS BGN 2026</h1>
+            <p class="brand-sub" id="header-subtitle">Pemetaan Pendaftar dan Sebaran 509 Formasi</p>
+          </div>
+        </div>
+        <div class="topbar-meta">
+          <span class="status-tag demo" id="mode-pill" role="status">
+            <span id="mode-pill-text">Mode Demo</span>
+          </span>
+          <button type="button" class="btn-refresh" id="btn-refresh" title="Muat ulang data terbaru">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span id="btn-refresh-text">Refresh</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Desktop Navigation -->
+    <nav class="desktop-nav" aria-label="Navigasi Utama">
+      <div class="desktop-nav-inner">
+        <button type="button" class="nav-tab active" data-tab="dashboard">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="9" y1="9" x2="9" y2="21" />
+          </svg>
+          <span>Ringkasan</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="formasi">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16.5" y1="16.5" x2="21" y2="21" />
+          </svg>
+          <span>Cari 509 Formasi</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="daftar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+          <span>Isi / Update Data</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="ranking">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <line x1="4" y1="19" x2="20" y2="19" />
+            <line x1="7" y1="15" x2="7" y2="10" />
+            <line x1="12" y1="15" x2="12" y2="5" />
+            <line x1="17" y1="15" x2="17" y2="8" />
+          </svg>
+          <span>Peringkat &amp; Simulasi</span>
+        </button>
+      </div>
+    </nav>
+
+    <main class="container">
+      <!-- Demo Mode Banner -->
+      <div class="banner-demo hidden" id="banner-demo">
+        <div class="demo-banner-copy">
+          <strong>Mode Demo Lokal:</strong> URL Google Apps Script belum diisi di <code>js/config.js</code>.
+          Semua 509 formasi resmi BGN 2026 sudah aktif, dan pengisian data Anda saat ini tersimpan di browser (<code>localStorage</code>) untuk uji coba.
+        </div>
+        <div class="demo-phase-bar">
+          <label class="field-label" for="demo-phase-select">Simulasi Fase:</label>
+          <select id="demo-phase-select" class="select select-compact">
+            <option value="FASE_1_PENDAFTARAN">Fase 1: Pendaftaran</option>
+            <option value="FASE_2_ADMIN">Fase 2: Administrasi</option>
+            <option value="FASE_3_SKD">Fase 3: SKD</option>
+            <option value="FASE_4_SKB">Fase 4: SKB &amp; Akhir</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Countdown Strip -->
+      <section class="banner-countdown" aria-label="Jadwal Penutupan Pendaftaran">
+        <div class="countdown-meta">
+          <div class="countdown-label">
+            <span class="badge badge-accent" id="active-phase-badge">Fase 1</span>
+            <span class="meta-sep" aria-hidden="true">/</span>
+            <span>Pengumuman 001/PANSELNAS.BGN/XI/2026</span>
+            <span class="meta-sep" aria-hidden="true">/</span>
+            <span>Submit resmi per <span id="official-date-label">13 Desember 2026</span></span>
+          </div>
+          <div class="countdown-title" id="countdown-title">Batas Akhir Pendaftaran CPNS BGN: 21 Desember 2026, 23:59 WIB</div>
+        </div>
+        <div class="countdown-timer num" id="countdown-timer">Memuat…</div>
+      </section>
+
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="tab-panel">
+        <div class="kpi-ledger">
+          <div class="kpi-cell">
+            <div class="stat-label">Total Alokasi BGN</div>
+            <div class="stat-value num" id="stat-alokasi">1.618</div>
+            <div class="stat-note">15 Jabatan, 509 Unit</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="stat-label">Submit Resmi SSCASN</div>
+            <div class="stat-value num" id="stat-submit-resmi">21.660</div>
+            <div class="stat-note">Baseline PDF 13 Des 2026</div>
+          </div>
+          <div class="kpi-cell highlight">
+            <div class="stat-label">Terdata di Grup</div>
+            <div class="stat-value num" id="stat-terdata">0</div>
+            <div class="stat-note" id="stat-terdata-note">Sukarela dari anggota grup</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="stat-label">Rasio Keketatan Rata-rata</div>
+            <div class="stat-value num" id="stat-rasio">1 : 13,39</div>
+            <div class="stat-note">Semakin kecil, lebih longgar</div>
+          </div>
+        </div>
+
+        <div class="action-strip">
+          <div class="action-copy">
+            <h2 class="action-title">Sudah mendaftar atau masih menimbang formasi BGN 2026?</h2>
+            <p class="action-desc">Isi data sukarela (&lt; 30 detik) agar teman se-grup bisa memetakan sebaran pesaing serta persiapan SKD dan SKB bersama.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-cta-isi-dari-dash">Isi Data Saya Sekarang</button>
+        </div>
+
+        <section class="sheet">
+          <div class="sheet-header">
+            <div>
+              <h2 class="sheet-title">Sebaran 15 Jabatan BGN 2026</h2>
+              <p class="sheet-sub">Perbandingan Alokasi Resmi, Submit SSCASN, dan Terdata di Grup</p>
+            </div>
+          </div>
+          <div id="jabatan-chart" class="bar-list"></div>
+        </section>
+
+        <div class="two-col">
+          <section class="sheet">
+            <div class="sheet-header">
+              <div>
+                <h2 class="sheet-title">Top 10 Keketatan Tertinggi</h2>
+                <p class="sheet-sub">Rasio pelamar per 1 kursi paling padat</p>
+              </div>
+            </div>
+            <div id="top-ketat-list" class="rank-mini-list"></div>
+          </section>
+
+          <section class="sheet">
+            <div class="sheet-header">
+              <div>
+                <h2 class="sheet-title">Top 10 Peluang Terlonggar</h2>
+                <p class="sheet-sub">Rasio keketatan terkecil (pelamar masih sedikit)</p>
+              </div>
+            </div>
+            <div id="top-longgar-list" class="rank-mini-list"></div>
+          </section>
+        </div>
+
+        <section class="sheet">
+          <div class="sheet-header">
+            <div>
+              <h2 class="sheet-title">Linimasa Resmi Seleksi CPNS BGN 2026 s.d. 2027</h2>
+              <p class="sheet-sub">Program ini aktif mendampingi tiap fase hingga integrasi SKD dan SKB</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="jadwal-table">
+              <thead>
+                <tr>
+                  <th>Tahapan Kegiatan</th>
+                  <th>Jadwal Resmi</th>
+                  <th>Fase Program</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== TAB 2: CARI 509 FORMASI ==================== -->
+      <section id="tab-formasi" class="tab-panel hidden">
+        <section class="sheet">
+          <div class="sheet-header">
+            <div>
+              <h2 class="sheet-title">Jelajah 509 Rincian Formasi dan Kualifikasi Pendidikan</h2>
+              <p class="sheet-sub">Pilih baris formasi untuk melihat kualifikasi ijazah serta daftar anggota grup yang melamar</p>
+            </div>
+          </div>
+
+          <div class="filter-grid">
+            <input type="search" id="f-search" class="input" aria-label="Cari unit, KPPG, kota, jabatan, atau nomor formasi" placeholder="Cari unit / KPPG / kota / jabatan / nomor…" />
+            <select id="f-jurusan" class="select" aria-label="Filter kualifikasi pendidikan">
+              <option value="">Semua Kualifikasi Pendidikan (72)</option>
+            </select>
+            <select id="f-jabatan" class="select" aria-label="Filter jabatan">
+              <option value="">Semua Jabatan (15)</option>
+            </select>
+          </div>
+
+          <div class="filter-grid filter-grid-secondary">
+            <select id="f-kategori" class="select" aria-label="Filter kategori unit">
+              <option value="">Semua Kategori Unit</option>
+              <option value="Kantor Pusat">Kantor Pusat (Setama/Deputi/Itama/Pusdatin)</option>
+              <option value="KPPG Kelas I">KPPG Kelas I (Provinsi)</option>
+              <option value="KPPG Kelas II">KPPG Kelas II (Kab/Kota)</option>
+            </select>
+            <select id="f-khusus" class="select" aria-label="Filter jenis kuota khusus">
+              <option value="">Semua Jenis Kuota</option>
+              <option value="cum_laude">Ada Kuota Cum Laude (16 kursi)</option>
+              <option value="disabilitas">Ada Kuota Disabilitas (33 kursi)</option>
+              <option value="papua">Wilayah Kuota Putra/Putri Papua (6 kursi)</option>
+            </select>
+            <select id="f-sort" class="select" aria-label="Urutkan formasi">
+              <option value="rasio_asc">Urut: Peluang Terlonggar (Rasio 1:X Terkecil)</option>
+              <option value="rasio_desc">Urut: Paling Ketat (Rasio 1:X Terbesar)</option>
+              <option value="grup_desc">Urut: Teramai di Grup Telegram</option>
+              <option value="alokasi_desc">Urut: Alokasi Kursi Terbanyak</option>
+              <option value="no_asc">Urut: Nomor Formasi (1 s.d. 509)</option>
+            </select>
+          </div>
+
+          <div class="filter-bar-footer">
+            <span id="f-result-count" class="result-count">Menampilkan 0 formasi</span>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-reset-filter">Reset Filter</button>
+          </div>
+        </section>
+
+        <section class="sheet sheet-flush" aria-label="Daftar Formasi">
+          <div id="formation-list" class="formation-list"></div>
+        </section>
+
+        <div class="load-more-wrap">
+          <button type="button" class="btn btn-outline hidden" id="btn-load-more">Muat Lebih Banyak</button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: ISI / UPDATE DATA ==================== -->
+      <section id="tab-daftar" class="tab-panel hidden">
+        <section class="sheet form-sheet">
+          <div class="sheet-header">
+            <div>
+              <h2 class="sheet-title" id="form-title">Isi Data Pendaftar Grup (Sukarela)</h2>
+              <p class="sheet-sub">1 akun = 1 profil. Data dapat diperbarui kapan saja (pindah formasi, MS administrasi, hingga skor SKD/SKB).</p>
+            </div>
+            <span class="badge badge-blue" id="identity-badge">Browser Mode</span>
+          </div>
+
+          <div id="form-feedback" class="alert hidden" role="status" aria-live="polite"></div>
+
+          <form id="pendaftar-form">
+            <div class="field">
+              <label class="field-label" for="inp-nama">Nama Tampilan / Inisial Publik (Wajib)</label>
+              <input type="text" id="inp-nama" class="input" maxlength="40" required aria-required="true" placeholder="Contoh: Andi P. atau Pejuang BGN #12" />
+              <span class="field-hint">Boleh inisial atau samaran untuk menjaga privasi Anda di leaderboard publik.</span>
+            </div>
+
+            <div class="field" id="wrap-tg-privacy">
+              <label class="checkbox-label">
+                <input type="checkbox" id="inp-show-username" />
+                <span>Tampilkan username Telegram saya (<strong id="tg-username-preview">-</strong>) di daftar pelamar se-formasi</span>
+              </label>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label class="field-label" for="inp-kebutuhan">Jenis Kebutuhan (Wajib)</label>
+                <select id="inp-kebutuhan" class="select" required aria-required="true">
+                  <option value="umum">Kebutuhan Umum (1.563 kursi)</option>
+                  <option value="cum_laude">Lulusan Terbaik / Cum Laude (16 kursi)</option>
+                  <option value="disabilitas">Penyandang Disabilitas (33 kursi)</option>
+                  <option value="papua">Putra/Putri Papua (6 kursi)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="inp-status-daftar">Status Pendaftaran Saat Ini (Wajib)</label>
+                <select id="inp-status-daftar" class="select" required aria-required="true">
+                  <option value="sudah_submit">Sudah Submit (Final Resume SSCASN)</option>
+                  <option value="rencana">Baru Minat / Rencana Melamar</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Picker 509 Formasi -->
+            <div class="field">
+              <label class="field-label" for="inp-formasi-search">Pilih Formasi yang Dilamar dari 509 Formasi BGN (Wajib)</label>
+              <div class="picker-controls">
+                <select id="inp-picker-jurusan" class="select" aria-label="Filter formasi berdasarkan kualifikasi ijazah">
+                  <option value="">Filter dulu berdasarkan Kualifikasi Ijazah Anda (Opsional)</option>
+                </select>
+                <input type="search" id="inp-formasi-search" class="input" placeholder="Ketik nama KPPG / Biro / Direktorat / Jabatan / Nomor…" />
+              </div>
+              <div id="picker-dropdown" class="picker-dropdown"></div>
+              <input type="hidden" id="inp-formasi-no" required />
+
+              <div id="selected-formasi-box" class="selected-box hidden">
+                <div class="selected-label">Formasi terpilih</div>
+                <div id="selected-formasi-title" class="selected-title"></div>
+                <div id="selected-formasi-unit" class="selected-unit"></div>
+                <div id="selected-formasi-quota-alert" class="alert alert-warn hidden"></div>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label class="field-label" for="inp-kualifikasi">Program Studi / Ijazah Anda</label>
+                <select id="inp-kualifikasi" class="select">
+                  <option value="">Pilih formasi terlebih dahulu</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="inp-domisili">Domisili Provinsi (Opsional)</label>
+                <input type="text" id="inp-domisili" class="input" maxlength="40" placeholder="Contoh: Jawa Timur / Sulawesi Selatan" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label class="field-label" for="inp-sumber-skd">Sumber Nilai SKD</label>
+                <select id="inp-sumber-skd" class="select">
+                  <option value="skd_2026">Mengikuti Ujian SKD Tahun 2026</option>
+                  <option value="skd_2024">Menggunakan Nilai SKD TA 2024</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="inp-status-admin">Status Seleksi Administrasi (Fase 2)</label>
+                <select id="inp-status-admin" class="select">
+                  <option value="BELUM">Menunggu Pengumuman (Jan 2027)</option>
+                  <option value="MS">Memenuhi Syarat (MS)</option>
+                  <option value="SANGGAH">Sedang Masa Sanggah</option>
+                  <option value="TMS">Tidak Memenuhi Syarat (TMS)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="phase-toggles">
+              <label class="checkbox-label">
+                <input type="checkbox" id="inp-toggle-skd" />
+                <span>Isi / perbarui skor SKD (Fase 3 atau SKD 2024)</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="inp-toggle-skb" />
+                <span>Isi / perbarui skor SKB (Fase 4)</span>
+              </label>
+            </div>
+
+            <!-- Opsional Input SKD -->
+            <div id="wrap-skd-inputs" class="sub-section hidden">
+              <div class="sub-section-title">Skor SKD (Untuk Pemakai Nilai SKD 2024 / Fase 3)</div>
+              <div class="field-hint" id="pg-rule-hint">Ambang Batas: TWK ≥ 65, TIU ≥ 80, TKP ≥ 166</div>
+              <div class="three-col">
+                <div>
+                  <label class="field-label" for="inp-twk">TWK (0 s.d. 150)</label>
+                  <input type="number" id="inp-twk" class="input num" min="0" max="150" step="5" placeholder="0 s.d. 150" />
+                </div>
+                <div>
+                  <label class="field-label" for="inp-tiu">TIU (0 s.d. 175)</label>
+                  <input type="number" id="inp-tiu" class="input num" min="0" max="175" step="5" placeholder="0 s.d. 175" />
+                </div>
+                <div>
+                  <label class="field-label" for="inp-tkp">TKP (0 s.d. 225)</label>
+                  <input type="number" id="inp-tkp" class="input num" min="0" max="225" step="1" placeholder="0 s.d. 225" />
+                </div>
+              </div>
+              <div id="skd-live-eval" class="skd-live-eval" aria-live="polite"></div>
+            </div>
+
+            <!-- Opsional Input SKB (Fase 4) -->
+            <div id="wrap-skb-inputs" class="sub-section hidden">
+              <div class="sub-section-title">Skor SKB dan Nilai Akhir Integrasi (Fase 4)</div>
+              <div class="field-hint" id="skb-rule-hint">Integrasi akhir standar BKN: SKD 40% + SKB 60%</div>
+              <div class="two-col-compact">
+                <div>
+                  <label class="field-label" for="inp-skb-soal">Skema Soal SKB CAT</label>
+                  <select id="inp-skb-soal" class="select">
+                    <option value="100">100 Soal (Maks 500)</option>
+                    <option value="80">80 Soal Hitungan (Maks 400)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="inp-skb-cat">Skor SKB CAT</label>
+                  <input type="number" id="inp-skb-cat" class="input num" min="0" max="500" step="1" placeholder="0 s.d. 500" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="inp-skb-noncat">SKB Non-CAT Skala 0 s.d. 100 (Opsional)</label>
+                <input type="number" id="inp-skb-noncat" class="input num" min="0" max="100" step="0.1" placeholder="Kosongkan jika murni CAT" />
+              </div>
+              <div id="skb-live-eval" class="skd-live-eval" aria-live="polite"></div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-submit-main" id="btn-submit-form">Simpan Data Saya</button>
+              <button type="button" class="btn btn-danger-outline hidden" id="btn-delete-form">Hapus Data Saya</button>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <!-- ==================== TAB 4: PERINGKAT & SIMULASI ==================== -->
+      <section id="tab-ranking" class="tab-panel hidden">
+        <section class="sheet">
+          <div class="sheet-header">
+            <div>
+              <h2 class="sheet-title">Papan Peringkat Komunitas per Formasi</h2>
+              <p class="sheet-sub" id="rank-mode-sub">Urutan otomatis standar BKN (Lulus PG, Total, TKP, TIU, TWK) dengan batas Zona Lolos SKB (3x Alokasi)</p>
+            </div>
+            <div class="segmented-control" role="group" aria-label="Mode Papan Peringkat">
+              <button type="button" class="seg-btn active" id="btn-rank-mode-skd" aria-pressed="true">Peringkat SKD</button>
+              <button type="button" class="seg-btn" id="btn-rank-mode-final" aria-pressed="false">Peringkat Akhir 40/60</button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label class="field-label" for="rank-formasi-search">Cari dan Pilih Formasi</label>
+              <input type="search" id="rank-formasi-search" class="input rank-search-input" placeholder="Ketik nama formasi / KPPG…" />
+              <select id="rank-formasi-select" class="select" aria-label="Pilih formasi untuk papan peringkat"></select>
+            </div>
+
+            <div class="rank-controls-right">
+              <div class="two-col-compact">
+                <div class="field">
+                  <label class="field-label" for="rank-kebutuhan-select">Jenis Kebutuhan</label>
+                  <select id="rank-kebutuhan-select" class="select">
+                    <option value="umum">Kebutuhan Umum</option>
+                    <option value="cum_laude">Lulusan Terbaik (Cum Laude)</option>
+                    <option value="disabilitas">Penyandang Disabilitas</option>
+                    <option value="papua">Putra/Putri Papua</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="rank-filter-admin">Status Administrasi (Fase 2)</label>
+                  <select id="rank-filter-admin" class="select">
+                    <option value="exclude_tms">Kecualikan TMS</option>
+                    <option value="ms_only">Hanya Lolos Admin (MS)</option>
+                    <option value="all">Semua Status</option>
+                  </select>
+                </div>
+              </div>
+              <span class="field-hint" id="rank-zona-info"></span>
+            </div>
+          </div>
+
+          <div class="table-wrap table-wrap-spaced">
+            <table class="table" id="ranking-table">
+              <thead id="ranking-thead">
+                <tr>
+                  <th class="num">#</th>
+                  <th>Nama</th>
+                  <th>Status</th>
+                  <th class="num">TWK</th>
+                  <th class="num">TIU</th>
+                  <th class="num">TKP</th>
+                  <th class="num">Total</th>
+                  <th>Ket PG</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div id="ranking-empty" class="alert alert-info hidden">
+            Belum ada peserta yang memenuhi filter pada formasi dan jenis kebutuhan ini. Peserta yang memakai <strong>SKD 2024</strong> sudah bisa menginput nilainya sekarang, dan peserta SKD 2026 / SKB akan terisi pada Fase 3 dan Fase 4.
+          </div>
+        </section>
+
+        <!-- Kalkulator Simulasi SKD & SKB -->
+        <section class="sheet">
+          <div class="sheet-header">
+            <div>
+              <h2 class="sheet-title">Kalkulator Simulasi Passing Grade dan Integrasi SKD (40%) + SKB (60%)</h2>
+              <p class="sheet-sub">Uji peluang skor target Anda sesuai Pengumuman 001/PANSELNAS.BGN/XI/2026</p>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <div class="field">
+                <label class="field-label" for="sim-kebutuhan">Jenis Kebutuhan</label>
+                <select id="sim-kebutuhan" class="select">
+                  <option value="umum">Kebutuhan Umum (TWK ≥ 65, TIU ≥ 80, TKP ≥ 166)</option>
+                  <option value="cum_laude">Cum Laude (Total ≥ 311, TIU ≥ 85)</option>
+                  <option value="disabilitas">Disabilitas (Total ≥ 286, TIU ≥ 60)</option>
+                  <option value="papua">Putra/Putri Papua (Total ≥ 286, TIU ≥ 60)</option>
+                </select>
+              </div>
+              <div class="three-col">
+                <div>
+                  <label class="field-label" for="sim-twk">TWK</label>
+                  <input type="number" id="sim-twk" class="input num" value="105" min="0" max="150" step="5" />
+                </div>
+                <div>
+                  <label class="field-label" for="sim-tiu">TIU</label>
+                  <input type="number" id="sim-tiu" class="input num" value="135" min="0" max="175" step="5" />
+                </div>
+                <div>
+                  <label class="field-label" for="sim-tkp">TKP</label>
+                  <input type="number" id="sim-tkp" class="input num" value="190" min="0" max="225" step="1" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="two-col-compact">
+                <div>
+                  <label class="field-label" for="sim-skb-soal">Jumlah Soal SKB CAT</label>
+                  <select id="sim-skb-soal" class="select">
+                    <option value="100">100 Soal (Maks 500)</option>
+                    <option value="80">80 Soal Hitungan (Maks 400)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="sim-skb-raw">Skor SKB CAT</label>
+                  <input type="number" id="sim-skb-raw" class="input num" value="380" min="0" max="500" step="5" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="sim-skb-noncat">SKB Non-CAT Skala 0 s.d. 100 (Opsional, kosongkan jika murni CAT)</label>
+                <input type="number" id="sim-skb-noncat" class="input num" placeholder="Contoh: 85 (opsional)" min="0" max="100" step="0.1" />
+              </div>
+            </div>
+          </div>
+
+          <div id="sim-result-box" class="selected-box"></div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav" aria-label="Menu Bawah">
+      <button type="button" class="bottom-nav-btn active" data-tab="dashboard">
+        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" />
+          <line x1="3" y1="9" x2="21" y2="9" />
+          <line x1="9" y1="9" x2="9" y2="21" />
+        </svg>
+        <span>Ringkasan</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="formasi">
+        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="16.5" y1="16.5" x2="21" y2="21" />
+        </svg>
+        <span>Formasi</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="daftar">
+        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+        <span>Isi Data</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="ranking">
+        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <line x1="4" y1="19" x2="20" y2="19" />
+          <line x1="7" y1="15" x2="7" y2="10" />
+          <line x1="12" y1="15" x2="12" y2="5" />
+          <line x1="17" y1="15" x2="17" y2="8" />
+        </svg>
+        <span>Peringkat</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Detail Formasi -->
+  <div id="modal-formasi" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-jabatan">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <div id="modal-no" class="formation-no num"></div>
+          <h3 id="modal-jabatan" class="modal-title"></h3>
+          <div id="modal-unit" class="formation-unit"></div>
+        </div>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Tutup rincian formasi">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="modal-khusus-notes"></div>
+
+      <div class="modal-metrics">
+        <div class="metric-cell">
+          <div class="stat-label">Alokasi</div>
+          <div class="stat-value num" id="modal-alokasi"></div>
+        </div>
+        <div class="metric-cell">
+          <div class="stat-label">Submit SSCASN</div>
+          <div class="stat-value num" id="modal-submit"></div>
+        </div>
+        <div class="metric-cell highlight">
+          <div class="stat-label">Terdata Grup</div>
+          <div class="stat-value num" id="modal-grup"></div>
+        </div>
+      </div>
+
+      <div class="modal-block">
+        <div class="field-label">Kualifikasi Pendidikan yang Diterima</div>
+        <div id="modal-jurusan-tags" class="tags-wrap"></div>
+      </div>
+
+      <div class="modal-block">
+        <div class="modal-list-header">
+          <div class="field-label">Anggota Grup Terdata pada Formasi Ini</div>
+          <label class="checkbox-label checkbox-label-compact">
+            <input type="checkbox" id="modal-filter-ms" />
+            <span>Hanya MS</span>
+          </label>
+        </div>
+        <div id="modal-pendaftar-list" class="rank-mini-list"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary modal-btn-grow" id="modal-btn-pilih">Isi / Pindah ke Formasi Ini</button>
+        <button type="button" class="btn btn-outline" id="modal-btn-ranking">Lihat Peringkat</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
