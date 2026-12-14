@@ -9,7 +9,7 @@
  */
 export const APP_CONFIG = {
   // Tempel URL Web App Google Apps Script di sini (misal: "https://script.google.com/macros/s/AKfycb.../exec")
-  APPS_SCRIPT_URL: '',
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxHjFtuu6Ju2Oy8oTsmM0f3SjZ4syh_Wn4Jt-R3eW53lB6uMQE8c18qlF43QoNQFaCscQ/exec',
 
   // Nama komunitas / grup Telegram (ditampilkan di header & petunjuk)
   TELEGRAM_GROUP_NAME: 'Pejuang CPNS BGN 2026',
