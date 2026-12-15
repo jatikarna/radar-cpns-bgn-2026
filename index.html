@@ -125,7 +125,7 @@
           <div class="kpi-cell">
             <div class="stat-label">Submit Resmi SSCASN</div>
             <div class="stat-value num" id="stat-submit-resmi">21.660</div>
-            <div class="stat-note">Baseline PDF 13 Des 2026</div>
+            <div class="stat-note" id="stat-submit-note">Baseline PDF 13 Des 2026</div>
           </div>
           <div class="kpi-cell highlight">
             <div class="stat-label">Terdata di Grup</div>
@@ -297,11 +297,14 @@
               </div>
 
               <div class="field">
-                <label class="field-label" for="inp-status-daftar">Status Pendaftaran Saat Ini (Wajib)</label>
+                <label class="field-label" for="inp-status-daftar">Status dan Waktu Submit SSCASN (Wajib)</label>
                 <select id="inp-status-daftar" class="select" required aria-required="true">
-                  <option value="sudah_submit">Sudah Submit (Final Resume SSCASN)</option>
+                  <option value="">Pilih status dan waktu submit</option>
+                  <option value="sudah_submit_sebelum_13">Sudah Submit s.d. 13 Des 2026 (sudah di data SSCASN)</option>
+                  <option value="sudah_submit_setelah_13">Sudah Submit setelah 13 Des 2026 (tambahan baru)</option>
                   <option value="rencana">Baru Minat / Rencana Melamar</option>
                 </select>
+                <span class="field-hint" id="status-daftar-hint">Pilih apakah Anda sudah submit s.d. 13 Des, setelah 13 Des, atau baru rencana agar tidak terjadi double count.</span>
               </div>
             </div>
 

@@ -47,9 +47,66 @@ export const JENIS_KEBUTUHAN = {
 };
 
 export const STATUS_DAFTAR_OPTIONS = [
-  { value: 'sudah_submit', label: 'Sudah Submit (Resume SSCASN)' },
+  { value: 'sudah_submit_sebelum_13', label: 'Sudah Submit s.d. 13 Des 2026 (sudah di data SSCASN)' },
+  { value: 'sudah_submit_setelah_13', label: 'Sudah Submit setelah 13 Des 2026 (tambahan baru)' },
   { value: 'rencana', label: 'Baru Minat / Rencana Melamar' },
 ];
+
+export const STATUS_DAFTAR_META = {
+  sudah_submit_sebelum_13: {
+    key: 'sudah_submit_sebelum_13',
+    label: 'Sudah Submit s.d. 13 Des 2026',
+    shortLabel: 'Submit s.d. 13 Des',
+    badgeClass: 'badge-slate',
+    hint: 'Sudah termasuk dalam baseline 21.660 SSCASN per 13 Des 2026, sehingga tidak dihitung ganda.',
+  },
+  sudah_submit_setelah_13: {
+    key: 'sudah_submit_setelah_13',
+    label: 'Sudah Submit setelah 13 Des 2026',
+    shortLabel: 'Submit > 13 Des',
+    badgeClass: 'badge-accent',
+    hint: 'Belum masuk baseline 13 Des 2026, sehingga dihitung sebagai +1 pelamar baru pada estimasi total.',
+  },
+  rencana: {
+    key: 'rencana',
+    label: 'Baru Minat / Rencana Melamar',
+    shortLabel: 'Rencana',
+    badgeClass: 'badge-amber',
+    hint: 'Belum dihitung sebagai submit resmi hingga Anda melakukan final resume SSCASN.',
+  },
+};
+
+/**
+ * Menormalkan status_daftar lama ('sudah_submit') agar kompatibel dengan
+ * pemisahan sebelum/setelah baseline 13 Desember 2026 tanpa double count.
+ */
+export function normalizeStatusDaftar(value) {
+  if (value === 'sudah_submit' || value === 'sudah_submit_sebelum_13') {
+    return 'sudah_submit_sebelum_13';
+  }
+  if (value === 'sudah_submit_setelah_13' || value === 'rencana') {
+    return value;
+  }
+  return '';
+}
+
+/**
+ * Menghitung estimasi submit dan rasio keketatan efektif tanpa double count.
+ * Hanya submit setelah 13 Des 2026 yang ditambahkan ke baseline resmi 13 Des.
+ */
+export function calculateEffectiveSubmission(submitResmi, alokasi, submitSetelah13 = 0) {
+  const base = Number(submitResmi) || 0;
+  const extra = Math.max(0, Number(submitSetelah13) || 0);
+  const kursi = Number(alokasi) || 0;
+  const submitEstimasi = base + extra;
+  const rasioEstimasi = kursi > 0 ? Number((submitEstimasi / kursi).toFixed(2)) : 0;
+  return {
+    submitResmi: base,
+    submitSetelah13: extra,
+    submitEstimasi,
+    rasioEstimasi,
+  };
+}
 
 export const SUMBER_SKD_OPTIONS = [
   { value: 'skd_2026', label: 'Ikut Ujian SKD 2026' },

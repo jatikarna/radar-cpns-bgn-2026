@@ -4,6 +4,9 @@ import path from 'node:path';
 import { PHASE_META } from '../js/config.js';
 import {
   STATUS_ADMIN_META,
+  STATUS_DAFTAR_META,
+  normalizeStatusDaftar,
+  calculateEffectiveSubmission,
   validateSkdScores,
   validateSkbScores,
   evaluatePassingGrade,
@@ -74,5 +77,17 @@ assert.deepEqual([fC, fA, fB].sort(compareFinalCandidates).map((x) => x.nama), [
 
 assert.ok(STATUS_ADMIN_META.MS && STATUS_ADMIN_META.TMS && STATUS_ADMIN_META.SANGGAH);
 assert.ok(PHASE_META.FASE_1_PENDAFTARAN && PHASE_META.FASE_2_ADMIN && PHASE_META.FASE_3_SKD && PHASE_META.FASE_4_SKB);
+
+// 9. Anti double-count status_daftar & kalkulasi efektif pasca 13 Des 2026
+assert.equal(normalizeStatusDaftar('sudah_submit'), 'sudah_submit_sebelum_13');
+assert.equal(normalizeStatusDaftar('sudah_submit_sebelum_13'), 'sudah_submit_sebelum_13');
+assert.equal(normalizeStatusDaftar('sudah_submit_setelah_13'), 'sudah_submit_setelah_13');
+assert.equal(normalizeStatusDaftar('rencana'), 'rencana');
+assert.equal(normalizeStatusDaftar(''), '');
+assert.ok(STATUS_DAFTAR_META.sudah_submit_sebelum_13 && STATUS_DAFTAR_META.sudah_submit_setelah_13);
+
+const eff = calculateEffectiveSubmission(100, 5, 3);
+assert.equal(eff.submitEstimasi, 103);
+assert.equal(eff.rasioEstimasi, 20.6);
 
 console.log('SEMUA UNIT TEST skd-rules.js & formasi_bgn_2026.json LULUS!');

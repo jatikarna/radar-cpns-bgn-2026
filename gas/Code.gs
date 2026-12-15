@@ -33,7 +33,7 @@ const PENDAFTAR_HEADERS = [
   'unit_penempatan',   // 8
   'kualifikasi',       // 9
   'domisili_provinsi', // 10
-  'status_daftar',     // 11: sudah_submit | rencana
+  'status_daftar',     // 11: sudah_submit_sebelum_13 | sudah_submit_setelah_13 | rencana
   'sumber_skd',        // 12: skd_2026 | skd_2024
   'status_admin',      // 13: Fase 2 (BELUM | MS | TMS | SANGGAH)
   'twk',               // 14: Fase 1 (jika 2024) & Fase 3
@@ -50,7 +50,7 @@ const PENDAFTAR_HEADERS = [
 ];
 
 const VALID_KEBUTUHAN = ['umum', 'disabilitas', 'papua', 'cum_laude'];
-const VALID_STATUS_DAFTAR = ['sudah_submit', 'rencana'];
+const VALID_STATUS_DAFTAR = ['sudah_submit_sebelum_13', 'sudah_submit_setelah_13', 'sudah_submit', 'rencana'];
 const VALID_SUMBER_SKD = ['skd_2026', 'skd_2024'];
 const VALID_STATUS_ADMIN = ['BELUM', 'MS', 'TMS', 'SANGGAH'];
 
@@ -244,9 +244,7 @@ function handleSubmitPendaftar_(payload) {
     const jenisKebutuhan = VALID_KEBUTUHAN.indexOf(payload.jenis_kebutuhan) >= 0
       ? payload.jenis_kebutuhan
       : 'umum';
-    const statusDaftar = VALID_STATUS_DAFTAR.indexOf(payload.status_daftar) >= 0
-      ? payload.status_daftar
-      : 'sudah_submit';
+    const statusDaftar = normalizeStatusDaftar_(payload.status_daftar) || 'rencana';
     const sumberSkd = VALID_SUMBER_SKD.indexOf(payload.sumber_skd) >= 0
       ? payload.sumber_skd
       : 'skd_2026';
@@ -469,7 +467,7 @@ function readConfigMap_(ss) {
   const shConfig = ss.getSheetByName(SHEET_CONFIG);
   const configMap = {};
   if (shConfig && shConfig.getLastRow() >= 2) {
-    const cfgVals = shConfig.getRange(2, 1, shConfig.getLastRow() - 1, 2).getValues();
+    const cfgVals = shConfig.getRange(2, 1, shConfig.getLastRow() - 1, 2).getDisplayValues();
     for (let i = 0; i < cfgVals.length; i++) {
       if (cfgVals[i][0]) configMap[String(cfgVals[i][0]).trim()] = String(cfgVals[i][1] || '').trim();
     }
@@ -509,6 +507,8 @@ function buildSummaryPayload_() {
     sanggah: 0,
     tms: 0,
     belum: 0,
+    submit_sebelum_13: 0,
+    submit_setelah_13: 0,
     with_skd: 0,
     lulus_pg: 0,
     with_skb: 0,
@@ -528,6 +528,8 @@ function buildSummaryPayload_() {
         agregasi[fKey] = {
           total: 0,
           sudah_submit: 0,
+          submit_sebelum_13: 0,
+          submit_setelah_13: 0,
           rencana: 0,
           skd_2024: 0,
           with_skd: 0,
@@ -538,8 +540,18 @@ function buildSummaryPayload_() {
         };
       }
       agregasi[fKey].total += 1;
-      if (pub.status_daftar === 'sudah_submit') agregasi[fKey].sudah_submit += 1;
-      else agregasi[fKey].rencana += 1;
+      const normStatus = normalizeStatusDaftar_(pub.status_daftar) || 'rencana';
+      if (normStatus === 'sudah_submit_sebelum_13') {
+        agregasi[fKey].submit_sebelum_13 += 1;
+        agregasi[fKey].sudah_submit += 1;
+        statusSummary.submit_sebelum_13 += 1;
+      } else if (normStatus === 'sudah_submit_setelah_13') {
+        agregasi[fKey].submit_setelah_13 += 1;
+        agregasi[fKey].sudah_submit += 1;
+        statusSummary.submit_setelah_13 += 1;
+      } else {
+        agregasi[fKey].rencana += 1;
+      }
 
       if (pub.sumber_skd === 'skd_2024') agregasi[fKey].skd_2024 += 1;
 
@@ -638,7 +650,7 @@ function handleTelegramWebhook_(update) {
     const msgLines = [
       '<b>Rekap Komunitas CPNS BGN 2026</b>',
       'Fase aktif: <b>' + escapeHtml_(faseLabel) + '</b>',
-      'Total terdata di radar: <b>' + summary.total_terdata + '</b> peserta',
+      'Total terdata di radar: <b>' + summary.total_terdata + '</b> peserta (Submit pasca-13 Des: <b>+' + (st.submit_setelah_13 || 0) + '</b>)',
       'Status MS: <b>' + (st.ms || 0) + '</b> | Input SKD: <b>' + (st.with_skd || 0) + '</b> | Input SKB: <b>' + (st.with_skb || 0) + '</b>',
       '',
       '<b>Top 5 Formasi Teramai di Grup:</b>',
@@ -765,14 +777,17 @@ function handleTelegramWebhook_(update) {
     const lines = matches.map(function (f) {
       const ov = summary.official_overrides && summary.official_overrides[f[0]];
       const submitResmi = ov ? ov.submit_resmi : f[4];
-      const rasio = ov ? ov.rasio_keketatan : f[5];
-      const grupCount = (summary.agregasi && summary.agregasi[String(f[0])])
-        ? summary.agregasi[String(f[0])].total
-        : 0;
+      const agg = (summary.agregasi && summary.agregasi[String(f[0])]) || {};
+      const extraPasca13 = Number(agg.submit_setelah_13 || 0);
+      const submitEstimasi = Number(submitResmi) + extraPasca13;
+      const alokasi = Number(f[3]) || 1;
+      const rasio = extraPasca13 > 0 ? (submitEstimasi / alokasi).toFixed(2) : (ov ? ov.rasio_keketatan : f[5]);
+      const grupCount = agg.total || 0;
+      const extraNote = extraPasca13 > 0 ? (' (+' + extraPasca13 + ' pasca-13 Des)') : '';
       return [
         '• <b>[#' + f[0] + '] ' + escapeHtml_(f[1]) + '</b>',
         '  Unit: ' + escapeHtml_(f[2]),
-        '  Alokasi: <b>' + f[3] + '</b> | Submit SSCASN: <b>' + submitResmi + '</b> (1:' + rasio + ') | Grup: <b>' + grupCount + '</b>',
+        '  Alokasi: <b>' + f[3] + '</b> | Submit SSCASN: <b>' + submitEstimasi + '</b>' + extraNote + ' (1:' + rasio + ') | Grup: <b>' + grupCount + '</b>',
       ].join('\n');
     });
 
@@ -844,7 +859,7 @@ function rowToPublicProfile_(row, includePrivateSelf) {
     unit_penempatan: String(row[8] || ''),
     kualifikasi: String(row[9] || ''),
     domisili_provinsi: String(row[10] || ''),
-    status_daftar: String(row[11] || 'sudah_submit'),
+    status_daftar: normalizeStatusDaftar_(String(row[11] || '')) || 'rencana',
     sumber_skd: String(row[12] || 'skd_2026'),
     status_admin: String(row[13] || 'BELUM'),
     twk: row[14] === '' ? null : Number(row[14]),
@@ -865,6 +880,13 @@ function rowToPublicProfile_(row, includePrivateSelf) {
     profile.username_tg = String(row[2] || '');
   }
   return profile;
+}
+
+function normalizeStatusDaftar_(val) {
+  const s = String(val || '').trim();
+  if (s === 'sudah_submit' || s === 'sudah_submit_sebelum_13') return 'sudah_submit_sebelum_13';
+  if (s === 'sudah_submit_setelah_13' || s === 'rencana') return s;
+  return '';
 }
 
 function findFormasiByNo_(no) {

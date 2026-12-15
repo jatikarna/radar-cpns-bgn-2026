@@ -2,6 +2,9 @@ import { APP_CONFIG, PHASE_META } from './config.js';
 import {
   JENIS_KEBUTUHAN,
   STATUS_ADMIN_META,
+  STATUS_DAFTAR_META,
+  normalizeStatusDaftar,
+  calculateEffectiveSubmission,
   validateSkdScores,
   validateSkbScores,
   evaluatePassingGrade,
@@ -49,10 +52,11 @@ function escapeHtml(str) {
 function getEffectiveFormasi(f) {
   const ov = state.summary?.official_overrides?.[f.no];
   const submitResmi = ov ? ov.submit_resmi : f.submit_resmi;
-  const rasio = ov ? ov.rasio_keketatan : f.rasio_keketatan;
   const grupAgg = state.summary?.agregasi?.[String(f.no)] || {
     total: 0,
     sudah_submit: 0,
+    submit_sebelum_13: 0,
+    submit_setelah_13: 0,
     rencana: 0,
     skd_2024: 0,
     with_skd: 0,
@@ -61,7 +65,32 @@ function getEffectiveFormasi(f) {
     by_kebutuhan: { umum: 0, disabilitas: 0, papua: 0, cum_laude: 0 },
     by_admin: { BELUM: 0, MS: 0, SANGGAH: 0, TMS: 0 },
   };
-  return { ...f, submit_resmi: submitResmi, rasio_keketatan: rasio, grup: grupAgg };
+  const eff = calculateEffectiveSubmission(submitResmi, f.alokasi, grupAgg.submit_setelah_13 || 0);
+  const rasio = eff.submitSetelah13 > 0 ? eff.rasioEstimasi : (ov ? ov.rasio_keketatan : f.rasio_keketatan);
+  return {
+    ...f,
+    submit_resmi: submitResmi,
+    submit_estimasi: eff.submitEstimasi,
+    rasio_keketatan: rasio,
+    rasio_estimasi: rasio,
+    grup: grupAgg,
+  };
+}
+
+function formatOfficialDateLabel(raw) {
+  const str = String(raw || '').trim();
+  if (!str) return APP_CONFIG.OFFICIAL_DATA_DATE;
+  if (/GMT|^\w{3}\s\w{3}\s\d{2}\s\d{4}/.test(str)) {
+    const dt = new Date(str);
+    if (!Number.isNaN(dt.getTime())) {
+      return new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(dt);
+    }
+  }
+  return str;
 }
 
 function getActivePhaseCode() {
@@ -161,7 +190,7 @@ function renderModeIndicator() {
     setRankMode(state.activePhase === 'FASE_4_SKB' ? 'final' : 'skd', false, true);
   }
 
-  const officialDate = state.summary?.config?.tanggal_data_resmi || APP_CONFIG.OFFICIAL_DATA_DATE;
+  const officialDate = formatOfficialDateLabel(state.summary?.config?.tanggal_data_resmi);
   document.getElementById('official-date-label').textContent = officialDate;
   updateCountdown();
 }
@@ -169,7 +198,9 @@ function renderModeIndicator() {
 function renderDashboard() {
   const items = state.master.formasi.map(getEffectiveFormasi);
   const totalAlokasi = items.reduce((s, f) => s + f.alokasi, 0);
-  const totalSubmit = items.reduce((s, f) => s + f.submit_resmi, 0);
+  const totalBaseline = items.reduce((s, f) => s + f.submit_resmi, 0);
+  const totalExtra = items.reduce((s, f) => s + (f.grup.submit_setelah_13 || 0), 0);
+  const totalSubmit = items.reduce((s, f) => s + f.submit_estimasi, 0);
   const totalTerdata = state.summary?.total_terdata || 0;
   const avgRasio = totalAlokasi > 0 ? totalSubmit / totalAlokasi : 0;
 
@@ -178,10 +209,20 @@ function renderDashboard() {
   document.getElementById('stat-terdata').textContent = fmtNum(totalTerdata);
   document.getElementById('stat-rasio').textContent = fmtRasio(avgRasio);
 
+  const submitNoteEl = document.getElementById('stat-submit-note');
+  if (submitNoteEl) {
+    submitNoteEl.textContent =
+      totalExtra > 0
+        ? `Baseline 13 Des: ${fmtNum(totalBaseline)} (+${fmtNum(totalExtra)} pasca-13 Des, tanpa double count)`
+        : 'Baseline PDF 13 Des 2026';
+  }
+
   const st = state.summary?.status_summary;
   const noteEl = document.getElementById('stat-terdata-note');
   if (noteEl && st) {
     const parts = [];
+    if (st.submit_sebelum_13 > 0) parts.push(`s.d. 13 Des: ${fmtNum(st.submit_sebelum_13)}`);
+    if (st.submit_setelah_13 > 0) parts.push(`>13 Des: ${fmtNum(st.submit_setelah_13)}`);
     if (st.ms > 0) parts.push(`MS: ${fmtNum(st.ms)}`);
     if (st.with_skd > 0) parts.push(`SKD: ${fmtNum(st.with_skd)}`);
     if (st.with_skb > 0) parts.push(`SKB: ${fmtNum(st.with_skb)}`);
@@ -196,7 +237,7 @@ function renderDashboard() {
     }
     const agg = byJabatan.get(f.jabatan);
     agg.alokasi += f.alokasi;
-    agg.submit += f.submit_resmi;
+    agg.submit += f.submit_estimasi;
     agg.grup += f.grup.total;
   }
 
@@ -380,7 +421,8 @@ function renderFormationList() {
             <div class="formation-metrics">
               <div class="metric-group">
                 <span class="badge badge-navy num">Alokasi: ${f.alokasi}</span>
-                <span class="badge badge-slate num">Submit Resmi: ${fmtNum(f.submit_resmi)}</span>
+                <span class="badge badge-slate num">Submit: ${fmtNum(f.submit_estimasi)}</span>
+                ${(f.grup.submit_setelah_13 || 0) > 0 ? `<span class="badge badge-accent num">+${f.grup.submit_setelah_13} pasca-13 Des</span>` : ''}
                 <span class="badge badge-emerald num">Terdata Grup: ${f.grup.total}</span>
                 ${(f.grup.by_admin?.MS || 0) > 0 ? `<span class="badge badge-emerald num">MS: ${f.grup.by_admin.MS}</span>` : ''}
                 ${(f.grup.with_skd || 0) > 0 ? `<span class="badge badge-blue num">SKD: ${f.grup.with_skd}</span>` : ''}
@@ -408,7 +450,7 @@ function openFormasiModal(no) {
   document.getElementById('modal-jabatan').textContent = f.jabatan;
   document.getElementById('modal-unit').textContent = f.unit_penempatan;
   document.getElementById('modal-alokasi').textContent = fmtNum(f.alokasi);
-  document.getElementById('modal-submit').textContent = fmtNum(f.submit_resmi);
+  document.getElementById('modal-submit').textContent = fmtNum(f.submit_estimasi);
   document.getElementById('modal-grup').textContent = fmtNum(f.grup.total);
 
   const notesEl = document.getElementById('modal-khusus-notes');
@@ -446,10 +488,9 @@ function renderModalParticipants(no) {
   pListEl.innerHTML = pendaftarDiFormasi
     .map((p) => {
       const kebLabel = JENIS_KEBUTUHAN[p.jenis_kebutuhan]?.shortLabel || 'Umum';
-      const statusBadge =
-        p.status_daftar === 'sudah_submit'
-          ? '<span class="badge badge-emerald">Sudah Submit</span>'
-          : '<span class="badge badge-amber">Rencana</span>';
+      const normStatus = normalizeStatusDaftar(p.status_daftar) || 'rencana';
+      const statusMeta = STATUS_DAFTAR_META[normStatus] || STATUS_DAFTAR_META.rencana;
+      const statusBadge = `<span class="badge ${statusMeta.badgeClass}">${escapeHtml(statusMeta.shortLabel)}</span>`;
       const adminMeta = STATUS_ADMIN_META[p.status_admin];
       const adminBadge =
         adminMeta && p.status_admin !== 'BELUM'
@@ -706,6 +747,15 @@ function updateSkbVisibilityAndEval() {
   evalEl.innerHTML = `<span class="eval-ok">SKD (${Math.round(weights.skdWeight * 100)}%): ${res.skdContrib} + SKB (${Math.round(weights.skbWeight * 100)}%): ${res.skbContrib} = Nilai Akhir: ${res.finalScore}</span>`;
 }
 
+function updateStatusDaftarHint() {
+  const val = normalizeStatusDaftar(document.getElementById('inp-status-daftar')?.value || '');
+  const hintEl = document.getElementById('status-daftar-hint');
+  if (!hintEl) return;
+  hintEl.textContent =
+    STATUS_DAFTAR_META[val]?.hint ||
+    'Pilih apakah Anda sudah submit s.d. 13 Des, setelah 13 Des, atau baru rencana agar tidak terjadi double count.';
+}
+
 function hydrateMyForm(profile) {
   if (!profile) return;
   state.myProfile = profile;
@@ -716,7 +766,8 @@ function hydrateMyForm(profile) {
   document.getElementById('inp-nama').value = profile.nama_tampilan || '';
   document.getElementById('inp-show-username').checked = Boolean(profile.show_username);
   document.getElementById('inp-kebutuhan').value = profile.jenis_kebutuhan || 'umum';
-  document.getElementById('inp-status-daftar').value = profile.status_daftar || 'sudah_submit';
+  document.getElementById('inp-status-daftar').value = normalizeStatusDaftar(profile.status_daftar) || 'rencana';
+  updateStatusDaftarHint();
   document.getElementById('inp-domisili').value = profile.domisili_provinsi || '';
   document.getElementById('inp-sumber-skd').value = profile.sumber_skd || 'skd_2026';
   document.getElementById('inp-status-admin').value = profile.status_admin || 'BELUM';
@@ -1164,6 +1215,7 @@ function bindEvents() {
     updateSkdVisibilityAndEval();
   });
   document.getElementById('inp-sumber-skd').addEventListener('change', updateSkdVisibilityAndEval);
+  document.getElementById('inp-status-daftar').addEventListener('change', updateStatusDaftarHint);
   document.getElementById('inp-toggle-skd')?.addEventListener('change', updateSkdVisibilityAndEval);
   document.getElementById('inp-toggle-skb')?.addEventListener('change', updateSkbVisibilityAndEval);
   ['inp-twk', 'inp-tiu', 'inp-tkp'].forEach((id) => {
@@ -1178,6 +1230,14 @@ function bindEvents() {
     e.preventDefault();
     const feedback = document.getElementById('form-feedback');
     feedback.classList.add('hidden');
+
+    const statusDaftar = normalizeStatusDaftar(document.getElementById('inp-status-daftar').value);
+    if (!statusDaftar) {
+      feedback.className = 'alert alert-error';
+      feedback.textContent = 'Silakan pilih status dan waktu submit Anda (s.d. 13 Des, setelah 13 Des, atau rencana).';
+      feedback.classList.remove('hidden');
+      return;
+    }
 
     const formasiNo = Number(document.getElementById('inp-formasi-no').value || 0);
     if (!formasiNo) {
@@ -1259,7 +1319,7 @@ function bindEvents() {
         unit_penempatan: selectedFormasi?.unit_penempatan || '',
         kualifikasi: document.getElementById('inp-kualifikasi').value,
         domisili_provinsi: document.getElementById('inp-domisili').value.trim(),
-        status_daftar: document.getElementById('inp-status-daftar').value,
+        status_daftar: statusDaftar,
         sumber_skd: document.getElementById('inp-sumber-skd').value,
         status_admin: document.getElementById('inp-status-admin').value,
         twk,
@@ -1302,6 +1362,7 @@ function bindEvents() {
       document.getElementById('form-title').textContent = 'Isi Data Pendaftar Grup (Sukarela)';
       document.getElementById('btn-submit-form').textContent = 'Simpan Data Saya';
       renderFormIdentity();
+      updateStatusDaftarHint();
       updateSkdVisibilityAndEval();
       await reloadSummary(true);
     } catch (err) {

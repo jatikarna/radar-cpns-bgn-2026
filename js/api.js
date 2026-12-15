@@ -1,5 +1,5 @@
 import { APP_CONFIG, PHASE_META } from './config.js';
-import { evaluatePassingGrade, calculateFinalIntegration } from './skd-rules.js';
+import { evaluatePassingGrade, calculateFinalIntegration, normalizeStatusDaftar } from './skd-rules.js';
 
 const STORAGE_KEYS = {
   DEVICE_KEY: 'bgn2026_web_user_key_v1',
@@ -41,7 +41,7 @@ const DEMO_SEED_PENDAFTAR = [
     unit_penempatan: 'Sekretariat Utama - Biro Pengelolaan Barang Milik Negara dan Pengadaan Barang dan Jasa',
     kualifikasi: 'S-1 MANAJEMEN',
     domisili_provinsi: 'DKI Jakarta',
-    status_daftar: 'sudah_submit',
+    status_daftar: 'sudah_submit_sebelum_13',
     sumber_skd: 'skd_2024',
     status_admin: 'MS',
     twk: 115,
@@ -65,7 +65,7 @@ const DEMO_SEED_PENDAFTAR = [
     unit_penempatan: 'Sekretariat Utama - Biro Pengelolaan Barang Milik Negara dan Pengadaan Barang dan Jasa',
     kualifikasi: 'S-1 AKUNTANSI',
     domisili_provinsi: 'Jawa Barat',
-    status_daftar: 'sudah_submit',
+    status_daftar: 'sudah_submit_setelah_13',
     sumber_skd: 'skd_2026',
     status_admin: 'MS',
     twk: 105,
@@ -113,7 +113,7 @@ const DEMO_SEED_PENDAFTAR = [
     unit_penempatan: 'Sekretariat Utama - Biro Pengelolaan Barang Milik Negara dan Pengadaan Barang dan Jasa',
     kualifikasi: 'S-1 EKONOMI',
     domisili_provinsi: 'Jawa Timur',
-    status_daftar: 'sudah_submit',
+    status_daftar: 'sudah_submit_sebelum_13',
     sumber_skd: 'skd_2026',
     status_admin: 'TMS',
     twk: 95,
@@ -137,7 +137,7 @@ const DEMO_SEED_PENDAFTAR = [
     unit_penempatan: 'Pusat Data dan Sistem Informasi',
     kualifikasi: 'S-1 INFORMATIKA',
     domisili_provinsi: 'Jawa Tengah',
-    status_daftar: 'sudah_submit',
+    status_daftar: 'sudah_submit_sebelum_13',
     sumber_skd: 'skd_2024',
     status_admin: 'MS',
     twk: 110,
@@ -161,7 +161,7 @@ const DEMO_SEED_PENDAFTAR = [
     unit_penempatan: 'Pusat Data dan Sistem Informasi',
     kualifikasi: 'S-1 SISTEM INFORMASI',
     domisili_provinsi: 'DI Yogyakarta',
-    status_daftar: 'sudah_submit',
+    status_daftar: 'sudah_submit_setelah_13',
     sumber_skd: 'skd_2026',
     status_admin: 'MS',
     twk: null,
@@ -185,7 +185,7 @@ const DEMO_SEED_PENDAFTAR = [
     unit_penempatan: 'Inspektorat Utama - Inspektorat III',
     kualifikasi: 'S-1 AKUNTANSI',
     domisili_provinsi: 'Sulawesi Selatan',
-    status_daftar: 'sudah_submit',
+    status_daftar: 'sudah_submit_sebelum_13',
     sumber_skd: 'skd_2024',
     status_admin: 'MS',
     twk: 100,
@@ -209,7 +209,7 @@ const DEMO_SEED_PENDAFTAR = [
     unit_penempatan: 'Sekretariat Utama - Biro Hukum dan Hubungan Masyarakat',
     kualifikasi: 'S-1 HUKUM',
     domisili_provinsi: 'DKI Jakarta',
-    status_daftar: 'sudah_submit',
+    status_daftar: 'sudah_submit_sebelum_13',
     sumber_skd: 'skd_2024',
     status_admin: 'MS',
     twk: 110,
@@ -313,6 +313,8 @@ function buildDemoSummary() {
     sanggah: 0,
     tms: 0,
     belum: 0,
+    submit_sebelum_13: 0,
+    submit_setelah_13: 0,
     with_skd: 0,
     lulus_pg: 0,
     with_skb: 0,
@@ -324,6 +326,8 @@ function buildDemoSummary() {
       agregasi[key] = {
         total: 0,
         sudah_submit: 0,
+        submit_sebelum_13: 0,
+        submit_setelah_13: 0,
         rencana: 0,
         skd_2024: 0,
         with_skd: 0,
@@ -334,8 +338,18 @@ function buildDemoSummary() {
       };
     }
     agregasi[key].total += 1;
-    if (p.status_daftar === 'sudah_submit') agregasi[key].sudah_submit += 1;
-    else agregasi[key].rencana += 1;
+    const normStatus = normalizeStatusDaftar(p.status_daftar) || 'rencana';
+    if (normStatus === 'sudah_submit_sebelum_13') {
+      agregasi[key].submit_sebelum_13 += 1;
+      agregasi[key].sudah_submit += 1;
+      statusSummary.submit_sebelum_13 += 1;
+    } else if (normStatus === 'sudah_submit_setelah_13') {
+      agregasi[key].submit_setelah_13 += 1;
+      agregasi[key].sudah_submit += 1;
+      statusSummary.submit_setelah_13 += 1;
+    } else {
+      agregasi[key].rencana += 1;
+    }
     if (p.sumber_skd === 'skd_2024') agregasi[key].skd_2024 += 1;
     if (typeof agregasi[key].by_kebutuhan[p.jenis_kebutuhan] === 'number') {
       agregasi[key].by_kebutuhan[p.jenis_kebutuhan] += 1;
@@ -479,7 +493,7 @@ export async function submitProfile(payload) {
       unit_penempatan: payload.unit_penempatan,
       kualifikasi: payload.kualifikasi || '',
       domisili_provinsi: payload.domisili_provinsi || '',
-      status_daftar: payload.status_daftar,
+      status_daftar: normalizeStatusDaftar(payload.status_daftar) || 'rencana',
       sumber_skd: payload.sumber_skd,
       status_admin: payload.status_admin || 'BELUM',
       twk,
